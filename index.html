@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Дорожная карта презентаций — от теории к инструменту</title>
 <meta name="description" content="Дорожная карта двух презентаций курса: как работает нейросеть-агент и OpenCode — просто для всех.">
 <link rel="icon" href="data:,">
@@ -28,7 +28,7 @@ p{margin:0}
 a{color:inherit}
 .sr-only{position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border:0}
 
-.roadmap{max-width:1180px; margin:0 auto; padding:clamp(26px,4.2vw,52px) var(--pad) clamp(36px,5vw,64px)}
+.roadmap{max-width:1180px; margin:0 auto; padding:clamp(26px,4.2vw,52px) var(--pad) clamp(36px,5vw,64px); padding-bottom:calc(clamp(36px,5vw,64px) + env(safe-area-inset-bottom, 0px))}
 
 /* ---------- шапка дорожной карты ---------- */
 .roadmap-head{padding-bottom:clamp(24px,3.4vw,38px); border-bottom:2px solid var(--ink); margin-bottom:clamp(30px,4.2vw,48px)}
@@ -78,7 +78,7 @@ a{color:inherit}
 
 /* ---------- действия ---------- */
 .card-actions{position:relative; z-index:1; display:flex; flex-wrap:wrap; gap:8px; margin-top:6px; padding-top:14px; border-top:1px solid var(--silver)}
-.btn{display:inline-flex; align-items:center; justify-content:center; gap:7px; min-height:40px; padding:10px 14px; border:1px solid var(--ink); background:var(--white); color:var(--ink); font-family:var(--mono); font-size:11px; font-weight:500; line-height:1.25; letter-spacing:.06em; text-transform:uppercase; text-decoration:none; cursor:pointer; transition:background .18s ease, color .18s ease, transform .18s ease, box-shadow .18s ease}
+.btn{display:inline-flex; align-items:center; justify-content:center; gap:7px; min-height:44px; padding:10px 14px; border:1px solid var(--ink); background:var(--white); color:var(--ink); font-family:var(--mono); font-size:11px; font-weight:500; line-height:1.25; letter-spacing:.06em; text-transform:uppercase; text-decoration:none; cursor:pointer; transition:background .18s ease, color .18s ease, transform .18s ease, box-shadow .18s ease}
 .btn:hover{background:var(--ink); color:var(--paper); transform:translate(-2px,-2px); box-shadow:3px 3px 0 var(--ember)}
 .btn--solid{background:var(--ink); color:var(--paper)}
 .btn--solid:hover{background:var(--ember); color:var(--ink); border-color:var(--ink); box-shadow:3px 3px 0 var(--ink)}
@@ -129,11 +129,31 @@ a{color:inherit}
   .btn{flex:1 1 auto; min-height:44px; font-size:11px; padding:11px 12px}
   .roadmap-foot{font-size:10px; letter-spacing:.08em; margin-top:38px}
 }
+@media (max-width:560px){
+  .roadmap{padding-bottom:calc(28px + env(safe-area-inset-bottom, 0px))}
+  .card{padding:17px 15px 15px; gap:10px}
+  .card-desc{font-size:15px; line-height:1.5}
+  .card-num{font-size:11px}
+  .card-result{font-size:14px}
+  .card-result span{font-size:11px}
+  .card-tags span{font-size:11px; padding:5px 11px}
+  .card-watermark{font-size:76px; top:38px; opacity:.04}
+  .week-meta{font-size:11px}
+  .week-date{font-size:11px; padding:4px 9px}
+  .card-actions{display:grid; grid-template-columns:1fr 1fr; gap:8px}
+  .btn{width:100%; min-height:48px; padding:11px 8px; font-size:11px; touch-action:manipulation}
+  .btn--open{grid-column:1 / -1; order:-1; background:var(--ink); color:var(--paper); border-color:var(--ink)}
+  .btn--open:hover{background:var(--ink); color:var(--paper); transform:none; box-shadow:none}
+  .btn--solid{background:var(--white); color:var(--ink); border-color:var(--ink)}
+  .btn--solid:hover{background:var(--white); color:var(--ink); transform:none; box-shadow:none}
+  .roadmap-foot{font-size:11px; letter-spacing:.06em; line-height:1.55; padding-bottom:env(safe-area-inset-bottom, 0px)}
+}
 @media (max-width:380px){
   .week-num{font-size:40px}
   .week-title{font-size:20px}
   .card-title{font-size:22px}
   .roadmap-head h1{font-size:38px}
+  .btn{font-size:10.5px; padding-left:6px; padding-right:6px}
 }
 @media (hover:none){
   .card:hover{transform:none; box-shadow:none; border-color:var(--silver)}
@@ -190,7 +210,7 @@ a{color:inherit}
         <div class="card-actions">
           <a class="btn btn--solid" href="agent-presentation.html" download="Как работает нейросеть-агент.html" onclick="return trackDownload(this)">↓ Скачать HTML</a>
           <a class="btn" href="agent-presentation.pdf" download="Как работает нейросеть-агент.pdf" onclick="return trackDownload(this)">↓ Скачать PDF</a>
-          <a class="btn" href="agent-presentation.html" target="_blank" rel="noopener">Открыть →</a>
+          <a class="btn btn--open" href="agent-presentation.html" target="_blank" rel="noopener" aria-label="Открыть презентацию «Как работает нейросеть-агент» в новой вкладке">Открыть →</a>
         </div>
       </article>
     </div>
@@ -222,7 +242,7 @@ a{color:inherit}
         <div class="card-actions">
           <a class="btn btn--solid" href="opencode-presentation.html" download="OpenCode — просто для всех.html" onclick="return trackDownload(this)">↓ Скачать HTML</a>
           <a class="btn" href="opencode-presentation.pdf" download="OpenCode — просто для всех.pdf" onclick="return trackDownload(this)">↓ Скачать PDF</a>
-          <a class="btn" href="opencode-presentation.html" target="_blank" rel="noopener">Открыть →</a>
+          <a class="btn btn--open" href="opencode-presentation.html" target="_blank" rel="noopener" aria-label="Открыть презентацию «OpenCode — просто для всех» в новой вкладке">Открыть →</a>
         </div>
       </article>
     </div>
