@@ -1,0 +1,882 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>OpenCode — просто для всех</title>
+  <link rel="icon" href="data:,">
+  <script>
+    window.__errs = [];
+    window.addEventListener('error', e => window.__errs.push(String(e.message)));
+  </script>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    :root {
+      --black: #000;
+      --white: #fff;
+      --gray: #888;
+    }
+
+    html, body {
+      height: 100%;
+      overflow: hidden;
+      font-family: "Inter", "Segoe UI", Arial, sans-serif;
+      background: var(--white);
+      color: var(--black);
+    }
+
+    .slide {
+      --fg: var(--black);
+      --bg: var(--white);
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      padding: 6vw 8vw;
+      background: var(--bg);
+      color: var(--fg);
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transform: translateX(5vw);
+      transition:
+        opacity .55s cubic-bezier(.4, 0, .2, 1),
+        transform .55s cubic-bezier(.22, .61, .36, 1),
+        visibility 0s linear .55s;
+      will-change: opacity, transform;
+    }
+    .slide.active {
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
+      transform: translateX(0);
+      transition:
+        opacity .55s cubic-bezier(.4, 0, .2, 1) .12s,
+        transform .6s cubic-bezier(.22, .61, .36, 1) .12s,
+        visibility 0s linear 0s;
+    }
+    .slide.invert {
+      --fg: var(--white);
+      --bg: var(--black);
+    }
+    /* стартовые позиции для входа/выхода слайдов */
+    .slide.from-left { transform: translateX(-5vw); }
+    .slide.no-anim { transition: none !important; }
+
+    /* Появление контента каскадом */
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(30px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    .slide.active .anim {
+      animation: fadeUp .7s cubic-bezier(.22, .61, .36, 1) both;
+    }
+
+    h1 {
+      font-size: 6.5vw;
+      font-weight: 900;
+      text-transform: uppercase;
+      letter-spacing: -0.02em;
+      line-height: 0.95;
+    }
+    h2 {
+      font-size: 4.2vw;
+      font-weight: 900;
+      text-transform: uppercase;
+      line-height: 1;
+      margin-bottom: 4vh;
+    }
+    h2.long { font-size: 3.55vw; }
+
+    .subtitle {
+      font-size: 2vw;
+      font-weight: 400;
+      margin-top: 3vh;
+      max-width: 60ch;
+    }
+
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 1.5vw;
+      margin-top: 4vh;
+    }
+    .chip {
+      border: 2px solid var(--fg);
+      border-radius: 100px;
+      padding: 1.4vh 2vw;
+      font-size: 1.6vw;
+      white-space: nowrap;
+      transition: background .25s ease, color .25s ease, transform .25s ease;
+    }
+    .chip:hover { transform: translateY(-4px); }
+    .chip.solid {
+      background: var(--fg);
+      color: var(--bg);
+    }
+
+    .list {
+      display: flex;
+      flex-direction: column;
+      gap: 2.2vh;
+      margin-top: 4vh;
+    }
+    .row {
+      display: flex;
+      align-items: baseline;
+      gap: 2vw;
+      font-size: 1.9vw;
+    }
+    .row .what {
+      font-weight: 800;
+      min-width: 16vw;
+    }
+    .row .arrow { color: var(--gray); }
+    .row .why { font-weight: 400; }
+
+    .big-text {
+      font-size: 2.2vw;
+      line-height: 1.5;
+      max-width: 55ch;
+      margin-top: 3vh;
+    }
+
+    .accent {
+      font-size: 3.4vw;
+      font-weight: 900;
+      text-transform: uppercase;
+      line-height: 1.2;
+      margin-top: 4vh;
+    }
+
+    .footer {
+      position: absolute;
+      bottom: 4vh;
+      left: 8vw;
+      font-size: 1vw;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: var(--gray);
+    }
+
+    .nav {
+      position: fixed;
+      bottom: 3.5vh;
+      right: 4vw;
+      display: flex;
+      align-items: center;
+      gap: 1.5vw;
+      z-index: 10;
+    }
+    .nav button {
+      background: none;
+      border: 2px solid var(--black);
+      border-radius: 100px;
+      width: 3.2vw;
+      height: 3.2vw;
+      min-width: 40px;
+      min-height: 40px;
+      font-size: 1.2vw;
+      cursor: pointer;
+      color: var(--black);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background .25s ease, color .25s ease, transform .25s ease;
+    }
+    .nav button:hover { background: var(--black); color: var(--white); transform: scale(1.1); }
+    .nav button:active { transform: scale(0.95); }
+    .counter { font-size: 1.1vw; font-variant-numeric: tabular-nums; }
+
+    /* Плавный прогресс-бар сверху */
+    .progress {
+      position: fixed;
+      top: 0;
+      left: 0;
+      height: 4px;
+      background: var(--black);
+      width: 0;
+      transition: width .55s cubic-bezier(.22, .61, .36, 1);
+      z-index: 20;
+    }
+
+    /* ===== Плотные слайды со схемами ===== */
+    .slide.dense {
+      padding: 4.2vw 6.5vw;
+    }
+    .slide.dense h2 {
+      font-size: 3.55vw;
+      margin-bottom: 2.4vh;
+    }
+    .slide.dense .big-text {
+      font-size: 1.8vw;
+      line-height: 1.42;
+      max-width: 68ch;
+      margin-top: 0;
+    }
+    .slide.dense .footer { left: 6.5vw; }
+
+    /* ---- поток из узлов ---- */
+    .flow {
+      display: flex;
+      align-items: stretch;
+      width: 100%;
+      margin-top: 2.6vh;
+    }
+    .flow-node {
+      flex: 1 1 0;
+      min-width: 0;
+      border: 2px solid var(--fg);
+      padding: 1.2vh 0.55vw;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 0.55vh;
+      color: var(--fg);
+      background: transparent;
+    }
+    .flow-node .num {
+      font-size: 0.78vw;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      opacity: 0.55;
+      line-height: 1;
+    }
+    .flow-node .name {
+      font-size: 1.02vw;
+      font-weight: 800;
+      line-height: 1.12;
+      text-transform: uppercase;
+      letter-spacing: -0.01em;
+    }
+    .flow-node.brain {
+      background: var(--fg);
+      color: var(--bg);
+    }
+    .flow-node.brain .num { opacity: 0.65; }
+    .flow-arrow {
+      flex: 0 0 auto;
+      width: 2.25vw;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--fg);
+      opacity: 0.55;
+      font-size: 1.95vw;
+      font-weight: 900;
+      line-height: 1;
+    }
+
+    .flow.big { margin-top: 3vh; }
+    .flow.big .flow-node { padding: 1.6vh 0.75vw; }
+    .flow.big .flow-node .num { font-size: 0.78vw; }
+    .flow.big .flow-node .name { font-size: 1.2vw; }
+    .flow.big .flow-arrow { font-size: 2vw; width: 2.7vw; }
+
+    /* ---- сетка определений ---- */
+    .defs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      column-gap: 2.4vw;
+      row-gap: 1.25vh;
+      margin-top: 2.5vh;
+    }
+    .def {
+      display: grid;
+      grid-template-columns: 2vw 1fr;
+      gap: 0.7vw;
+      align-items: start;
+      border-top: 1px solid rgba(136, 136, 136, 0.45);
+      padding-top: 1vh;
+    }
+    .def .def-num {
+      font-size: 0.88vw;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      color: var(--gray);
+      line-height: 1.5;
+    }
+    .def b {
+      display: block;
+      font-size: 1.06vw;
+      font-weight: 800;
+      line-height: 1.2;
+      text-transform: uppercase;
+      letter-spacing: 0.01em;
+      margin-bottom: 0.35vh;
+    }
+    .def p {
+      font-size: 1.02vw;
+      line-height: 1.4;
+      opacity: 0.76;
+    }
+    .def.wide { grid-column: 1 / -1; }
+
+    /* ---- обратный путь ---- */
+    .return-line {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 2vw;
+      border-top: 2px solid var(--fg);
+      margin-top: 2.3vh;
+      padding-top: 1.1vh;
+      text-transform: uppercase;
+      font-weight: 800;
+      font-size: 0.95vw;
+      letter-spacing: 0.04em;
+      line-height: 1.3;
+    }
+    .return-line .route {
+      font-weight: 600;
+      opacity: 0.72;
+    }
+
+    /* ---- схема окружения ---- */
+    .env-scheme {
+      display: flex;
+      align-items: stretch;
+      gap: 2vw;
+      margin-top: 2.8vh;
+      width: 100%;
+    }
+    .env-box {
+      flex: 1 1 auto;
+      border: 2px solid var(--fg);
+      padding: 1.5vh 1.4vw;
+      display: flex;
+      align-items: center;
+      gap: 1.4vw;
+      min-width: 0;
+    }
+    .env-head {
+      flex: 0 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 0.4vh;
+    }
+    .env-kicker {
+      font-size: 0.7vw;
+      font-weight: 800;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      opacity: 0.55;
+      line-height: 1;
+    }
+    .env-title {
+      font-size: 2.05vw;
+      font-weight: 900;
+      line-height: 1;
+      text-transform: uppercase;
+      letter-spacing: -0.01em;
+    }
+    .env-sub {
+      font-size: 0.92vw;
+      line-height: 1.25;
+      opacity: 0.65;
+    }
+    .env-items {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.6vw;
+      justify-content: flex-end;
+      flex: 1 1 auto;
+    }
+    .env-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4vw;
+      border: 2px solid var(--fg);
+      border-radius: 100px;
+      padding: 0.7vh 0.9vw;
+      font-size: 0.95vw;
+      font-weight: 800;
+      line-height: 1;
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+    .env-item .tag-num {
+      color: var(--gray);
+      font-size: 0.72vw;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+    }
+    .env-scheme .flow-arrow {
+      width: 2.5vw;
+      font-size: 2vw;
+    }
+    .solid-box {
+      flex: 0 0 12vw;
+      background: var(--fg);
+      color: var(--bg);
+      padding: 1.5vh 1.2vw;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 0.5vh;
+    }
+    .solid-box .big {
+      font-size: 1.55vw;
+      font-weight: 900;
+      line-height: 1;
+      text-transform: uppercase;
+    }
+    .solid-box .small {
+      font-size: 0.76vw;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      opacity: 0.65;
+      line-height: 1.2;
+    }
+
+    .accent.compact {
+      font-size: 2.2vw;
+      margin-top: 2vh;
+    }
+
+    /* чуть плотнее для слайдов с тремя длинными строками */
+    .slide.tight .big-text {
+      font-size: 2vw;
+      margin-top: 2vh;
+    }
+    .slide.tight .list {
+      gap: 1.6vh;
+      margin-top: 2.8vh;
+    }
+    .slide.tight .row {
+      font-size: 1.72vw;
+      line-height: 1.26;
+    }
+    .slide.tight .accent {
+      font-size: 3vw;
+      margin-top: 2.6vh;
+    }
+
+    .slide.compact {
+      padding: 4.2vw 6.5vw;
+    }
+    .slide.compact h2 { margin-bottom: 3vh; }
+    .slide.compact .footer { left: 6.5vw; }
+    .slide.compact .list {
+      gap: 1.5vh;
+      margin-top: 3vh;
+    }
+    .slide.compact .row {
+      font-size: 1.5vw;
+      line-height: 1.28;
+      gap: 1.7vw;
+    }
+    .slide.compact .row .what {
+      min-width: 12.5vw;
+    }
+    .slide.compact .big-text {
+      font-size: 1.45vw;
+      line-height: 1.4;
+      max-width: 70ch;
+      margin-top: 2.2vh;
+    }
+
+    .final .chips { margin-top: 3.2vh; }
+    .final .big-text { max-width: 58ch; }
+    .final .accent { margin-top: 3.2vh; font-size: 2.65vw; }
+
+    @media (prefers-reduced-motion: reduce) {
+      .slide, .slide.active, .slide.active .anim, .progress { transition: none; animation: none; }
+    }
+
+    /* компактные экраны */
+    @media (max-width: 900px) {
+      .slide, .slide.dense, .slide.compact {
+        padding: 9vh 6vw 16vh;
+        justify-content: flex-start;
+        overflow-y: auto;
+      }
+      .slide .footer { display: none; }
+      .slide.dense .footer, .slide.compact .footer { left: 6vw; }
+      h1 { font-size: 11vw; }
+      h2, .slide.dense h2, h2.long { font-size: 6.4vw; margin-bottom: 2.5vh; }
+      .subtitle { font-size: 3.7vw; }
+      .chip { font-size: 3.3vw; padding: 1.2vh 3vw; }
+      .chips { gap: 2.5vw; }
+      .big-text, .slide.dense .big-text, .slide.compact .big-text { font-size: 3.6vw; }
+      .list, .slide.compact .list { gap: 2vh; margin-top: 3vh; }
+      .row, .slide.compact .row { display: block; font-size: 3.4vw; }
+      .row .what, .slide.compact .row .what { display: block; margin-bottom: 0.6vh; }
+      .row .arrow { display: none; }
+      .accent, .accent.compact { font-size: 5vw; line-height: 1.16; }
+      .flow { flex-wrap: wrap; gap: 0.8vh; }
+      .flow-arrow { display: none; }
+      .flow-node { flex: 1 1 42%; }
+      .flow-node .name, .flow.big .flow-node .name { font-size: 3vw; }
+      .flow-node .num, .flow.big .flow-node .num { font-size: 2.2vw; }
+      .defs { grid-template-columns: 1fr; }
+      .def { grid-template-columns: 7vw 1fr; gap: 2vw; }
+      .def .def-num { font-size: 2.6vw; }
+      .def b { font-size: 3vw; }
+      .def p { font-size: 2.8vw; }
+      .return-line { display: block; font-size: 2.5vw; }
+      .return-line .route { display: block; margin-top: 0.7vh; }
+      .env-scheme { display: block; }
+      .env-box { display: block; }
+      .env-items { justify-content: flex-start; margin-top: 1.5vh; }
+      .env-title { font-size: 5vw; }
+      .env-kicker, .env-sub { font-size: 2.4vw; }
+      .env-item { font-size: 2.8vw; }
+      .env-scheme .flow-arrow { display: block; width: auto; font-size: 6vw; text-align: center; margin: 0.6vh 0; transform: rotate(90deg); }
+      .solid-box { display: block; padding: 2vh 4vw; }
+      .solid-box .big { font-size: 5vw; }
+      .solid-box .small { font-size: 2.4vw; }
+      .footer { font-size: 2.2vw; }
+      .nav { gap: 4vw; }
+      .nav button { width: 11vw; height: 11vw; font-size: 4vw; }
+      .counter { font-size: 3.4vw; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="progress" id="progress"></div>
+
+<!-- 1. Титул -->
+<section class="slide invert active">
+  <h1 class="anim">OpenCode<br>просто<br>для всех</h1>
+  <div class="subtitle anim">Что это за программа, зачем она нужна и как ИИ-агент работает с вашими файлами — простыми словами, без программирования.</div>
+  <div class="chips anim">
+    <div class="chip solid"><span>Агент</span></div>
+    <div class="chip">Модель</div>
+    <div class="chip">Файлы</div>
+    <div class="chip">Команды</div>
+    <div class="chip">Разрешения</div>
+  </div>
+  <div class="footer anim">Простое объяснение · для обычных людей</div>
+</section>
+
+<!-- 2. Что такое OpenCode -->
+<section class="slide tight">
+  <h2 class="anim">Что такое OpenCode</h2>
+  <div class="big-text anim">
+    OpenCode — открытая программа-агент для работы с файлами и кодом.
+    Вы ставите задачу словами — она читает проект, предлагает шаги,
+    вносит изменения и запускает проверки.
+  </div>
+  <div class="list anim">
+    <div class="row"><span class="what">Не нейросеть</span><span class="arrow">→</span><span class="why"><b>«Мозг» — выбранная ИИ-модель.</b> OpenCode — тело и руки: он показывает модели проект и выполняет её шаги.</span></div>
+    <div class="row"><span class="what">Не просто чат</span><span class="arrow">→</span><span class="why"><b>Работает с реальными файлами:</b> читает, ищет, меняет, запускает команды и смотрит на результат.</span></div>
+    <div class="row"><span class="what">Открытый</span><span class="arrow">→</span><span class="why"><b>Исходный код открыт</b> под лицензией MIT. Работает на Windows, macOS и Linux; можно проверить и доработать.</span></div>
+  </div>
+  <div class="accent anim">Модель думает — OpenCode делает</div>
+  <div class="footer anim">OpenCode · что это</div>
+</section>
+
+<!-- 3. Как это работает -->
+<section class="slide dense invert">
+  <h2 class="anim">Как это работает</h2>
+  <div class="big-text anim">
+    Вы ставите задачу словами. OpenCode сам решает, какие файлы прочитать и что сделать,
+    — но действует в рамках ваших правил и разрешений.
+  </div>
+
+  <div class="flow big anim" aria-label="Цикл работы OpenCode: задача, контекст, модель, действие, проверка">
+    <div class="flow-node"><span class="num">01</span><span class="name">Задача</span></div>
+    <div class="flow-arrow" aria-hidden="true">→</div>
+    <div class="flow-node"><span class="num">02</span><span class="name">Контекст</span></div>
+    <div class="flow-arrow" aria-hidden="true">→</div>
+    <div class="flow-node brain"><span class="num">03</span><span class="name">Модель</span></div>
+    <div class="flow-arrow" aria-hidden="true">→</div>
+    <div class="flow-node"><span class="num">04</span><span class="name">Действие</span></div>
+    <div class="flow-arrow" aria-hidden="true">→</div>
+    <div class="flow-node"><span class="num">05</span><span class="name">Проверка</span></div>
+  </div>
+
+  <div class="defs anim">
+    <div class="def"><span class="def-num">01</span><div><b>Задача</b><p>Вы пишете словами, что нужно получить. Чем конкретнее задача и критерий готовности, тем лучше результат.</p></div></div>
+    <div class="def"><span class="def-num">02</span><div><b>Контекст</b><p>OpenCode читает файлы проекта, правила и историю и собирает то, что нужно для ответа.</p></div></div>
+    <div class="def"><span class="def-num">03</span><div><b>Модель</b><p>Выбранный «мозг» предлагает следующий шаг: что прочитать, изменить или запустить.</p></div></div>
+    <div class="def"><span class="def-num">04</span><div><b>Действие</b><p>OpenCode выполняет шаг: правит файл, запускает команду или ищет информацию — с учётом ваших разрешений.</p></div></div>
+    <div class="def wide"><span class="def-num">05</span><div><b>Проверка</b><p>Агент смотрит на результат и повторяет цикл, пока задача не будет решена. Финальный результат проверяете вы.</p></div></div>
+  </div>
+
+  <div class="accent compact anim">Не один ответ, а цикл «понял → сделал → проверил»</div>
+  <div class="footer anim">Теория · как работает агент</div>
+</section>
+
+<!-- 4. Агент и чат -->
+<section class="slide">
+  <h2 class="anim">Чем агент отличается от чата</h2>
+  <div class="list anim">
+    <div class="row"><span class="what">Чат</span><span class="arrow">→</span><span class="why">Отвечает текстом. Шаги вы делаете сами: копируете, вставляете, проверяете.</span></div>
+    <div class="row"><span class="what">Агент</span><span class="arrow">→</span><span class="why">Сам читает проект, меняет файлы, запускает команды и смотрит, что получилось.</span></div>
+    <div class="row"><span class="what">Цикл</span><span class="arrow">→</span><span class="why">Не один ответ, а несколько шагов: предложил → сделал → проверил → поправил.</span></div>
+    <div class="row"><span class="what">Вы</span><span class="arrow">→</span><span class="why">Остаётесь заказчиком: ставите задачу, задаёте правила и проверяете результат.</span></div>
+  </div>
+  <div class="accent anim">Не просто совет — работа с файлами</div>
+  <div class="footer anim">Теория · агент и чат</div>
+</section>
+
+<!-- 5. Возможности -->
+<section class="slide tight invert">
+  <h2 class="anim">Что умеет OpenCode</h2>
+  <div class="big-text anim">
+    Это не одна функция, а среда для работы с проектом.
+    Базовые возможности уже внутри, остальное подключается.
+  </div>
+  <div class="list anim">
+    <div class="row"><span class="what">Понимает</span><span class="arrow">→</span><span class="why">задачу на обычном языке, файлы проекта, правила из AGENTS.md, ошибки и вывод команд.</span></div>
+    <div class="row"><span class="what">Делает</span><span class="arrow">→</span><span class="why">читает и ищет, создаёт и правит файлы, запускает команды и тесты, показывает изменения.</span></div>
+    <div class="row"><span class="what">Расширяется</span><span class="arrow">→</span><span class="why">MCP-серверы, навыки SKILL.md, плагины, свои команды и агенты.</span></div>
+    <div class="row"><span class="what">Работает везде</span><span class="arrow">→</span><span class="why">терминал, приложение для компьютера, телефон и веб, SDK; можно вести несколько сессий параллельно.</span></div>
+  </div>
+  <div class="accent anim">Один агент — разные руки</div>
+  <div class="footer anim">Возможности</div>
+</section>
+
+<!-- 6. Режимы и агенты -->
+<section class="slide tight">
+  <h2 class="anim">Кто внутри: режимы и агенты</h2>
+  <div class="big-text anim">
+    Основные режимы переключаются клавишей Tab. Для старта обычно достаточно двух: Plan и Build.
+  </div>
+  <div class="list anim">
+    <div class="row"><span class="what">Build</span><span class="arrow">→</span><span class="why"><b>Основной рабочий режим.</b> Читает, правит файлы и запускает команды. Для изменений в проекте.</span></div>
+    <div class="row"><span class="what">Plan</span><span class="arrow">→</span><span class="why"><b>Исследует и планирует,</b> но не меняет обычные файлы. Команды — по вашим правилам. Для первого знакомства и плана.</span></div>
+    <div class="row"><span class="what">Субагенты</span><span class="arrow">→</span><span class="why"><b>General</b> — для сложных многошаговых задач, <b>Explore</b> — для поиска и чтения без изменений.</span></div>
+    <div class="row"><span class="what">Свои агенты</span><span class="arrow">→</span><span class="why">Отдельная роль со своими инструкциями, моделью и правами. Например, только для проверки или текстов.</span></div>
+  </div>
+  <div class="accent anim">Plan — посмотреть, Build — сделать</div>
+  <div class="footer anim">Агенты OpenCode</div>
+</section>
+
+<!-- 7. Модели -->
+<section class="slide tight invert">
+  <h2 class="anim">Мозг можно выбрать</h2>
+  <div class="big-text anim">
+    OpenCode — программа-агент. «Мозг» можно менять под задачу, бюджет
+    и требования к приватности.
+  </div>
+  <div class="list anim">
+    <div class="row"><span class="what">Любая модель</span><span class="arrow">→</span><span class="why">200+ провайдеров через Models.dev. Подключение — своим API-ключом или через аккаунт.</span></div>
+    <div class="row"><span class="what">Бесплатно</span><span class="arrow">→</span><span class="why">Сам OpenCode бесплатный и открытый. Есть набор бесплатных моделей без аккаунта; список и условия меняются.</span></div>
+    <div class="row"><span class="what">Локально</span><span class="arrow">→</span><span class="why">Ollama, LM Studio, vLLM: модель работает на вашем компьютере, без облачного провайдера.</span></div>
+    <div class="row"><span class="what">По желанию</span><span class="arrow">→</span><span class="why">Свои ключи или подписка OpenCode Go (от $10/мес) для проверенных моделей. Это не обязательно.</span></div>
+  </div>
+  <div class="accent anim">OpenCode не привязан к одной модели</div>
+  <div class="footer anim">Модели · opencode.ai/docs</div>
+</section>
+
+<!-- 8. Расширения -->
+<section class="slide dense modules">
+  <h2 class="anim">Как расширяют OpenCode</h2>
+  <div class="big-text anim">
+    Базовый OpenCode уже умеет работать с файлами и командами.
+    Новые правила, навыки и инструменты подключаются модулями — по мере задач.
+  </div>
+
+  <div class="env-scheme anim" aria-label="Схема расширений OpenCode: AGENTS.md, Skills, MCP, Plugins, Commands">
+    <div class="env-box">
+      <div class="env-head">
+        <span class="env-kicker">01–05 · Расширения</span>
+        <span class="env-title">Модули</span>
+        <span class="env-sub">5 способов научить агента</span>
+      </div>
+      <div class="env-items">
+        <span class="env-item"><span class="tag-num">01</span>AGENTS.md</span>
+        <span class="env-item"><span class="tag-num">02</span>Skills</span>
+        <span class="env-item"><span class="tag-num">03</span>MCP</span>
+        <span class="env-item"><span class="tag-num">04</span>Plugins</span>
+        <span class="env-item"><span class="tag-num">05</span>Commands</span>
+      </div>
+    </div>
+    <div class="flow-arrow" aria-hidden="true">→</div>
+    <div class="solid-box">
+      <span class="big">OpenCode</span>
+      <span class="small">новые возможности</span>
+    </div>
+  </div>
+
+  <div class="defs anim">
+    <div class="def"><span class="def-num">01</span><div><b>AGENTS.md</b><p>«Памятка проекта»: что важно знать агенту, как здесь принято работать, чего не делать. Читается в начале работы.</p></div></div>
+    <div class="def"><span class="def-num">02</span><div><b>Skills</b><p>«Навык»: папка с инструкцией SKILL.md под повторяемую задачу. Подключается, когда задача совпала.</p></div></div>
+    <div class="def"><span class="def-num">03</span><div><b>MCP</b><p>«Мост наружу»: протокол, который даёт доступ к внешним сервисам и инструментам — базам, API, Figma.</p></div></div>
+    <div class="def"><span class="def-num">04</span><div><b>Plugins</b><p>«Расширения»: код, который добавляет свои инструменты, команды или реакции на события.</p></div></div>
+    <div class="def"><span class="def-num">05</span><div><b>Commands</b><p>«Кнопки быстрого запуска»: слэш-команды для повторяемых действий. Набрали /review — агент выполнил сценарий.</p></div></div>
+  </div>
+
+  <div class="accent compact anim">Правила, навыки, инструменты — по мере задач</div>
+  <div class="footer anim">Расширения · opencode.ai/docs</div>
+</section>
+
+<!-- 9. Безопасность -->
+<section class="slide tight invert">
+  <h2 class="anim">Безопасность</h2>
+  <div class="big-text anim">
+    OpenCode работает с реальными файлами и командами.
+    Поэтому важно понимать, какие у него права и что он делает.
+  </div>
+  <div class="list anim">
+    <div class="row"><span class="what">Разрешения</span><span class="arrow">→</span><span class="why">Есть правила <b>allow / ask / deny</b> для чтения, правок, команд и сети. По умолчанию многие действия разрешены — для чувствительного проекта настройте «спрашивать».</span></div>
+    <div class="row"><span class="what">Plan и секреты</span><span class="arrow">→</span><span class="why">В Plan правки обычных файлов запрещены. Чтение <b>.env</b> по умолчанию требует подтверждения. Не отправляйте пароли и ключи в чат.</span></div>
+    <div class="row"><span class="what">Копия</span><span class="arrow">→</span><span class="why">Работайте в папке под Git или сделайте резервную копию: изменения можно откатить.</span></div>
+    <div class="row"><span class="what">Модель и данные</span><span class="arrow">→</span><span class="why">Облачная модель видит контекст, который ей передали. Некоторые бесплатные модели могут использовать запросы для обучения — проверяйте условия.</span></div>
+  </div>
+  <div class="accent anim">Больше прав — больше ответственности</div>
+  <div class="footer anim">Безопасность · opencode.ai/docs</div>
+</section>
+
+<!-- 10. Как начать -->
+<section class="slide tight">
+  <h2 class="anim">Как начать</h2>
+  <div class="big-text anim">
+    Самый простой вход — приложение для компьютера. Терминал — для тех, кто уже работает в командной строке.
+  </div>
+  <div class="list anim">
+    <div class="row"><span class="what">01 Скачать</span><span class="arrow">→</span><span class="why">Приложение для компьютера — на <b>opencode.ai/download</b>. Для терминала есть CLI и отдельные сборки для Windows, macOS и Linux.</span></div>
+    <div class="row"><span class="what">02 Открыть папку</span><span class="arrow">→</span><span class="why">Выберите проект, с которым будете работать. OpenCode видит файлы этой папки.</span></div>
+    <div class="row"><span class="what">03 Модель</span><span class="arrow">→</span><span class="why">Бесплатные модели, свой API-ключ или локальная модель через Ollama / LM Studio.</span></div>
+    <div class="row"><span class="what">04 Задача</span><span class="arrow">→</span><span class="why">Опишите желаемый результат словами. Начните с Plan, если не хотите сразу менять файлы.</span></div>
+  </div>
+  <div class="accent anim">Скачать → папка → модель → задача</div>
+  <div class="footer anim">Первые шаги · opencode.ai/docs</div>
+</section>
+
+<!-- 11. Примеры задач -->
+<section class="slide tight invert">
+  <h2 class="anim">Что попросить для начала</h2>
+  <div class="big-text anim">
+    OpenCode заточен под код и файлы, но справляется и с текстами, таблицами, документами.
+    Чем конкретнее задача и критерий готовности, тем лучше результат.
+  </div>
+  <div class="list anim">
+    <div class="row"><span class="what">Сайт</span><span class="arrow">→</span><span class="why">«Сделай одностраничный сайт-визитку в папке site: заголовок, три блока услуг, контакты».</span></div>
+    <div class="row"><span class="what">Проверка</span><span class="arrow">→</span><span class="why">«Найди ошибки в проекте, ничего не меняй и объясни простыми словами, что не так».</span></div>
+    <div class="row"><span class="what">Текст</span><span class="arrow">→</span><span class="why">«Переведи README на русский и сократи до одного экрана, сохранив смысл».</span></div>
+    <div class="row"><span class="what">Данные</span><span class="arrow">→</span><span class="why">«Собери таблицу из CSV и покажи три главных вывода».</span></div>
+    <div class="row"><span class="what">Автоматизация</span><span class="arrow">→</span><span class="why">«Напиши скрипт, который переименует все фото в папке по дате съёмки».</span></div>
+  </div>
+  <div class="accent anim">Задача словами — результат в файлах</div>
+  <div class="footer anim">Примеры задач</div>
+</section>
+
+<!-- 12. Финал -->
+<section class="slide invert final">
+  <h2 class="anim">Запомнить главное</h2>
+  <div class="big-text anim">
+    OpenCode — открытый ИИ-агент для вашего компьютера.
+    Вы ставите задачу словами, модель думает, агент читает файлы,
+    делает изменения и проверяет результат.
+  </div>
+  <div class="accent anim">Не магия — цикл «понял → сделал → проверил»</div>
+  <div class="chips anim">
+    <div class="chip solid"><span>Модель думает</span></div>
+    <div class="chip">Агент делает</div>
+    <div class="chip">Вы проверяете</div>
+  </div>
+  <div class="footer anim">OpenCode · opencode.ai/docs</div>
+</section>
+
+<div class="nav">
+  <button id="prev" type="button" aria-label="Назад">←</button>
+  <span class="counter"><span id="cur">1</span> / <span id="total">9</span></span>
+  <button id="next" type="button" aria-label="Вперёд">→</button>
+</div>
+
+<script>
+  const slides = document.querySelectorAll('.slide');
+  const progress = document.getElementById('progress');
+  let i = 0;
+  let animating = false;
+  document.getElementById('total').textContent = slides.length;
+
+  function updateProgress() {
+    progress.style.width = ((i + 1) / slides.length * 100) + '%';
+  }
+
+  function playStagger(slide) {
+    slide.querySelectorAll('.anim').forEach((el, k) => {
+      el.style.animation = 'none';
+      void el.offsetHeight; // перезапуск анимации
+      el.style.animation = '';
+      el.style.animationDelay = (0.12 + k * 0.1) + 's';
+    });
+  }
+
+  function show(n, dir) {
+    if (animating) return;
+    animating = true;
+    setTimeout(() => animating = false, 750);
+
+    const old = slides[i];
+    const next = slides[(n + slides.length) % slides.length];
+    const forward = dir !== undefined ? dir > 0 : n > i;
+
+    // если это тот же слайд — не сдвигаем его, просто перезапускаем появление
+    if (next === old) {
+      old.classList.remove('from-left');
+      playStagger(old);
+      updateProgress();
+      paintChrome(old);
+      return;
+    }
+
+    // мгновенно ставим входящий слайд на нужную сторону
+    next.classList.add('no-anim');
+    next.classList.toggle('from-left', !forward);
+    void next.offsetHeight; // фиксируем позицию без анимации
+    next.classList.remove('no-anim');
+    next.classList.remove('from-left'); // стартовая точка уже зафиксирована reflow
+
+    // вынос текущего слайда в противоположную сторону
+    old.classList.remove('active');
+    old.classList.toggle('from-left', forward);
+
+    // входящий слайд плавно доезжает до места
+    next.classList.add('active');
+    next.scrollTop = 0;
+    i = (n + slides.length) % slides.length;
+    document.getElementById('cur').textContent = i + 1;
+
+    playStagger(next);
+    updateProgress();
+    paintChrome(next);
+  }
+
+  // контрастное состояние навигации и счётчика на тёмных слайдах
+  function paintChrome(slide) {
+    const invertNow = slide.classList.contains('invert');
+    document.querySelector('.nav').style.borderColor = invertNow ? 'var(--white)' : 'var(--black)';
+    document.querySelectorAll('.nav button').forEach(b => {
+      b.style.borderColor = invertNow ? 'var(--white)' : 'var(--black)';
+      b.style.color = invertNow ? 'var(--white)' : 'var(--black)';
+    });
+    document.querySelector('.counter').style.color = invertNow ? 'var(--white)' : 'var(--black)';
+  }
+
+  document.getElementById('next').onclick = () => show(i + 1, 1);
+  document.getElementById('prev').onclick = () => show(i - 1, -1);
+
+  document.addEventListener('keydown', e => {
+    if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'PageDown') show(i + 1, 1);
+    if (e.key === 'ArrowLeft' || e.key === 'PageUp') show(i - 1, -1);
+    if (e.key === 'Home') show(0, -1);
+    if (e.key === 'End') show(slides.length - 1, 1);
+  });
+
+  // свайпы на тач-экранах
+  let touchX = null;
+  document.addEventListener('touchstart', e => touchX = e.touches[0].clientX);
+  document.addEventListener('touchend', e => {
+    if (touchX === null) return;
+    const dx = e.changedTouches[0].clientX - touchX;
+    if (Math.abs(dx) > 50) show(i + (dx < 0 ? 1 : -1), dx < 0 ? 1 : -1);
+    touchX = null;
+  });
+
+  playStagger(slides[0]);
+  updateProgress();
+  paintChrome(slides[0]);
+</script>
+
+</body>
+</html>

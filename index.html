@@ -1,0 +1,260 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Дорожная карта презентаций — от теории к инструменту</title>
+<meta name="description" content="Дорожная карта двух презентаций курса: как работает нейросеть-агент и OpenCode — просто для всех.">
+<link rel="icon" href="data:,">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600;700&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#f8f8f8; --fog:#f1f1f1; --ink:#161616; --ink-soft:#232323;
+  --graphite:#3c3a3e; --stone:#5f5d62; --silver:#c9c7cc;
+  --ember:#ff6436; --ember-ink:#c84318; --white:#ffffff;
+  --display:"Oswald","Arial Narrow",Impact,sans-serif;
+  --body:"Inter","Segoe UI",Arial,sans-serif;
+  --mono:"IBM Plex Mono","Consolas",monospace;
+  --pad:clamp(16px,4vw,40px);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+@media (prefers-reduced-motion:reduce){ *{animation:none!important; transition:none!important} }
+body{margin:0; background:var(--paper); color:var(--ink); font-family:var(--body); font-size:15px; line-height:1.5; -webkit-font-smoothing:antialiased; overflow-x:hidden}
+h1,h2,h3{font-family:var(--display); font-weight:600; text-transform:uppercase; letter-spacing:.005em; margin:0}
+p{margin:0}
+a{color:inherit}
+.sr-only{position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border:0}
+
+.roadmap{max-width:1180px; margin:0 auto; padding:clamp(26px,4.2vw,52px) var(--pad) clamp(36px,5vw,64px)}
+
+/* ---------- шапка дорожной карты ---------- */
+.roadmap-head{padding-bottom:clamp(24px,3.4vw,38px); border-bottom:2px solid var(--ink); margin-bottom:clamp(30px,4.2vw,48px)}
+.eyebrow{display:flex; align-items:center; gap:10px; margin-bottom:18px; font-family:var(--mono); font-size:11px; line-height:1.35; letter-spacing:.1em; text-transform:uppercase; color:var(--stone)}
+.eyebrow::before{content:""; width:9px; height:9px; flex:0 0 auto; background:var(--ember)}
+.roadmap-head h1{font-size:clamp(43px,7.2vw,88px); font-weight:600; line-height:.92; letter-spacing:-.006em; text-wrap:balance}
+.roadmap-head h1 em{font-style:normal; color:var(--ember-ink)}
+.roadmap-lead{max-width:64ch; margin-top:22px; color:var(--graphite); font-size:clamp(15px,1.35vw,18px); line-height:1.55}
+.route{display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-top:24px; font-family:var(--mono); font-size:11px; line-height:1.3; letter-spacing:.07em; text-transform:uppercase}
+.route-step{display:inline-flex; align-items:center; gap:7px; padding:8px 10px; border:1px solid var(--silver); background:var(--white); color:var(--graphite)}
+.route-step b{color:var(--ember-ink); font-weight:600}
+.route-arrow{color:var(--ember-ink); font-size:15px; line-height:1; font-weight:600}
+
+/* ---------- этапы ---------- */
+.week{scroll-margin-top:16px}
+.week + .week{margin-top:clamp(34px,5vw,60px)}
+.week-head{display:flex; align-items:flex-end; gap:clamp(10px,1.8vw,20px); border-bottom:2px solid var(--ink); padding-bottom:11px; margin-bottom:14px}
+.week-num{flex:0 0 auto; font-family:var(--display); font-weight:700; font-size:clamp(46px,6.4vw,76px); line-height:.78; letter-spacing:.01em; color:transparent; -webkit-text-stroke:2px var(--ember-ink); padding-bottom:3px}
+@supports not (-webkit-text-stroke:1px black){ .week-num{color:var(--ember-ink)} }
+.week-headmain{min-width:0; flex:1 1 auto; padding-bottom:1px}
+.week-meta{display:flex; flex-wrap:wrap; align-items:center; gap:5px 9px; margin-bottom:6px; font-family:var(--mono); font-size:11px; letter-spacing:.08em; text-transform:uppercase; color:var(--stone); line-height:1.35}
+.week-label{white-space:nowrap; color:var(--graphite)}
+.week-date{display:inline-flex; flex-wrap:wrap; align-items:center; gap:4px; color:var(--ink); background:var(--white); border:1px solid var(--silver); padding:4px 9px; letter-spacing:.035em; font-size:11px; text-transform:none}
+.week-note{color:var(--ember-ink); font-weight:600}
+.week-title{font-size:clamp(22px,3vw,34px); line-height:1.04; letter-spacing:-.004em; text-wrap:balance}
+
+/* ---------- карточки ---------- */
+.cards{display:grid; gap:12px; align-items:stretch}
+.cards--one{grid-template-columns:1fr}
+.card{position:relative; isolation:isolate; overflow:hidden; display:flex; flex-direction:column; gap:10px; min-width:0; background:var(--white); border:1px solid var(--silver); padding:clamp(18px,2.2vw,26px); transition:transform .18s ease, box-shadow .18s ease, border-color .18s ease}
+@media (hover:hover){
+  .card:hover{border-color:var(--ink); transform:translate(-2px,-2px); box-shadow:4px 4px 0 var(--ink)}
+}
+.card--theory{border-top:3px solid var(--ink); padding-top:calc(clamp(18px,2.2vw,26px) - 2px)}
+.card-top{position:relative; z-index:2; display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap}
+.card-num{font-family:var(--mono); font-size:10.5px; letter-spacing:.08em; text-transform:uppercase; color:var(--stone); line-height:1.3}
+.card-tag{font-family:var(--mono); font-size:10px; letter-spacing:.06em; text-transform:uppercase; padding:3px 8px; border:1px solid var(--silver); background:var(--paper); color:var(--graphite); white-space:nowrap; line-height:1.25}
+.card-tag--theory{background:var(--ink); border-color:var(--ink); color:var(--paper)}
+.card-tag--tools{background:var(--white); border-color:var(--ink); color:var(--ink); font-weight:600}
+.card-watermark{position:absolute; z-index:0; right:10px; top:34px; font-family:var(--display); font-weight:700; font-size:116px; line-height:.72; color:var(--ink); opacity:.05; pointer-events:none; user-select:none}
+.card-title{position:relative; z-index:1; font-size:clamp(25px,3vw,36px); line-height:1.06; text-wrap:balance; max-width:22ch}
+.card-desc{position:relative; z-index:1; color:var(--graphite); font-size:clamp(14.5px,1.2vw,16px); line-height:1.52; max-width:72ch}
+.card-result{position:relative; z-index:1; margin-top:2px; padding-top:12px; border-top:1px dashed var(--silver); font-size:14px; font-weight:600; line-height:1.4; color:var(--ink); max-width:72ch}
+.card-result span{display:block; margin-bottom:4px; font-family:var(--mono); font-size:10px; font-weight:400; letter-spacing:.08em; text-transform:uppercase; color:var(--stone)}
+.card-tags{position:relative; z-index:1; display:flex; flex-wrap:wrap; gap:6px}
+.card-tags span{font-family:var(--mono); font-size:10px; line-height:1.25; color:var(--graphite); border:1px solid var(--silver); border-radius:999px; padding:4px 10px; background:var(--white); white-space:nowrap}
+
+/* ---------- действия ---------- */
+.card-actions{position:relative; z-index:1; display:flex; flex-wrap:wrap; gap:8px; margin-top:6px; padding-top:14px; border-top:1px solid var(--silver)}
+.btn{display:inline-flex; align-items:center; justify-content:center; gap:7px; min-height:40px; padding:10px 14px; border:1px solid var(--ink); background:var(--white); color:var(--ink); font-family:var(--mono); font-size:11px; font-weight:500; line-height:1.25; letter-spacing:.06em; text-transform:uppercase; text-decoration:none; cursor:pointer; transition:background .18s ease, color .18s ease, transform .18s ease, box-shadow .18s ease}
+.btn:hover{background:var(--ink); color:var(--paper); transform:translate(-2px,-2px); box-shadow:3px 3px 0 var(--ember)}
+.btn--solid{background:var(--ink); color:var(--paper)}
+.btn--solid:hover{background:var(--ember); color:var(--ink); border-color:var(--ink); box-shadow:3px 3px 0 var(--ink)}
+
+/* ---------- подвал ---------- */
+.roadmap-foot{display:flex; flex-wrap:wrap; justify-content:space-between; gap:10px 24px; margin-top:clamp(38px,5.2vw,64px); padding-top:16px; border-top:1px solid var(--silver); font-family:var(--mono); font-size:10.5px; line-height:1.4; letter-spacing:.1em; text-transform:uppercase; color:var(--stone)}
+
+/* ---------- появление ---------- */
+@keyframes fadeUp{from{opacity:0; transform:translateY(22px)} to{opacity:1; transform:translateY(0)}}
+.roadmap-head > *{animation:fadeUp .65s cubic-bezier(.22,.61,.36,1) both}
+.roadmap-head > *:nth-child(1){animation-delay:.05s}
+.roadmap-head > *:nth-child(2){animation-delay:.14s}
+.roadmap-head > *:nth-child(3){animation-delay:.23s}
+.roadmap-head > *:nth-child(4){animation-delay:.32s}
+.week{animation:fadeUp .7s cubic-bezier(.22,.61,.36,1) both}
+.week--01{animation-delay:.28s}
+.week--02{animation-delay:.4s}
+@media (prefers-reduced-motion:reduce){
+  .roadmap-head > *,.week{animation:none!important; opacity:1!important; transform:none!important}
+  html{scroll-behavior:auto}
+}
+
+/* ---------- адаптив ---------- */
+@media (max-width:900px){
+  .roadmap-head h1{font-size:clamp(42px,10.5vw,72px)}
+  .week-title{font-size:clamp(22px,4.4vw,30px)}
+  .card-watermark{font-size:96px; top:34px}
+}
+@media (max-width:720px){
+  .roadmap{padding-top:26px}
+  .roadmap-head{padding-bottom:24px; margin-bottom:30px}
+  .eyebrow{font-size:10.5px; letter-spacing:.08em; margin-bottom:14px}
+  .roadmap-head h1{font-size:clamp(40px,12.6vw,62px); line-height:.94}
+  .roadmap-lead{font-size:15px; margin-top:18px}
+  .route{font-size:10.5px; margin-top:18px; gap:6px}
+  .week-head{align-items:flex-start; gap:10px; padding-bottom:10px; margin-bottom:12px}
+  .week-num{font-size:46px; -webkit-text-stroke-width:1.8px; padding-bottom:1px}
+  .week-meta{gap:5px 7px; font-size:10.5px; margin-bottom:5px}
+  .week-date{font-size:10.5px; padding:3px 8px}
+  .week-title{font-size:22px; line-height:1.06}
+  .card{padding:17px 15px 15px; gap:9px}
+  .card--theory{padding-top:15px}
+  .card-title{font-size:24px; max-width:100%}
+  .card-desc{font-size:14.5px}
+  .card-watermark{font-size:88px; top:32px; right:8px}
+  .card-result{font-size:13.5px}
+  .card-actions{gap:8px}
+  .btn{flex:1 1 auto; min-height:44px; font-size:11px; padding:11px 12px}
+  .roadmap-foot{font-size:10px; letter-spacing:.08em; margin-top:38px}
+}
+@media (max-width:380px){
+  .week-num{font-size:40px}
+  .week-title{font-size:20px}
+  .card-title{font-size:22px}
+  .roadmap-head h1{font-size:38px}
+}
+@media (hover:none){
+  .card:hover{transform:none; box-shadow:none; border-color:var(--silver)}
+  .card--theory:hover{border-top-color:var(--ink)}
+  .btn:hover{background:var(--white); color:var(--ink); transform:none; box-shadow:none}
+  .btn--solid:hover{background:var(--ink); color:var(--paper); box-shadow:none}
+}
+@media print{
+  body{background:#fff}
+  .roadmap{padding:0}
+  .week,.card{break-inside:avoid}
+  .roadmap-head > *,.week{animation:none!important; opacity:1!important; transform:none!important}
+  .card-actions{display:none}
+}
+</style>
+</head>
+<body>
+
+<main class="roadmap">
+  <header class="roadmap-head">
+    <p class="eyebrow">Презентации к курсу · 2 материала</p>
+    <h1>От теории<br><em>к инструменту</em></h1>
+    <p class="roadmap-lead">Сначала — как устроен ИИ-агент. Потом — как работает OpenCode: от&nbsp;модели и&nbsp;режимов до&nbsp;расширений и&nbsp;первых задач.</p>
+    <div class="route" aria-label="Маршрут: теория, затем инструмент">
+      <span class="route-step"><b>01</b> Теория</span>
+      <span class="route-arrow" aria-hidden="true">→</span>
+      <span class="route-step"><b>02</b> Инструмент</span>
+    </div>
+  </header>
+
+  <section class="week week--01" id="stage-01" aria-labelledby="stage-01-title">
+    <header class="week-head">
+      <div class="week-num" aria-hidden="true">01</div>
+      <div class="week-headmain">
+        <div class="week-meta">
+          <span class="week-label">9 слайдов</span>
+          <span class="week-date">04.11.2026 <span class="week-note">— теория</span></span>
+        </div>
+        <h2 class="week-title" id="stage-01-title">Теория: как всё устроено</h2>
+      </div>
+    </header>
+
+    <div class="cards cards--one">
+      <article class="card card--theory">
+        <div class="card-top">
+          <span class="card-num">Презентация 01</span>
+          <span class="card-tag card-tag--theory">Теория</span>
+        </div>
+        <div class="card-watermark" aria-hidden="true">01</div>
+        <h3 class="card-title">Как работает нейросеть-агент</h3>
+        <p class="card-desc">Устройство ИИ-агента изнутри: мозг, терминал, интерфейс и окружение — как запрос проходит по цепочке слоёв и почему это не&nbsp;магия.</p>
+        <div class="card-result"><span>Результат</span>Понимаю, как агент думает, делает и почему его нужно проверять</div>
+        <div class="card-tags"><span>мозг</span><span>слои</span><span>инструменты</span></div>
+        <div class="card-actions">
+          <a class="btn btn--solid" href="agent-presentation.html" download="Как работает нейросеть-агент.html" onclick="return trackDownload(this)">↓ Скачать HTML</a>
+          <a class="btn" href="agent-presentation.pdf" download="Как работает нейросеть-агент.pdf" onclick="return trackDownload(this)">↓ Скачать PDF</a>
+          <a class="btn" href="agent-presentation.html" target="_blank" rel="noopener">Открыть →</a>
+        </div>
+      </article>
+    </div>
+  </section>
+
+  <section class="week week--02" id="stage-02" aria-labelledby="stage-02-title">
+    <header class="week-head">
+      <div class="week-num" aria-hidden="true">02</div>
+      <div class="week-headmain">
+        <div class="week-meta">
+          <span class="week-label">12 слайдов</span>
+          <span class="week-date">21.12.2026 <span class="week-note">— инструмент</span></span>
+        </div>
+        <h2 class="week-title" id="stage-02-title">Инструмент: OpenCode</h2>
+      </div>
+    </header>
+
+    <div class="cards cards--one">
+      <article class="card">
+        <div class="card-top">
+          <span class="card-num">Презентация 02</span>
+          <span class="card-tag card-tag--tools">Инструмент</span>
+        </div>
+        <div class="card-watermark" aria-hidden="true">02</div>
+        <h3 class="card-title">OpenCode — просто для всех</h3>
+        <p class="card-desc">Что это за&nbsp;программа, зачем она нужна и&nbsp;как устроена: модель и&nbsp;агент, режимы работы, расширения, безопасность и&nbsp;первые шаги — простыми словами.</p>
+        <div class="card-result"><span>Результат</span>Понимаю, как OpenCode работает с&nbsp;файлами и&nbsp;с&nbsp;чего начать</div>
+        <div class="card-tags"><span>что это</span><span>как работает</span><span>с чего начать</span></div>
+        <div class="card-actions">
+          <a class="btn btn--solid" href="opencode-presentation.html" download="OpenCode — просто для всех.html" onclick="return trackDownload(this)">↓ Скачать HTML</a>
+          <a class="btn" href="opencode-presentation.pdf" download="OpenCode — просто для всех.pdf" onclick="return trackDownload(this)">↓ Скачать PDF</a>
+          <a class="btn" href="opencode-presentation.html" target="_blank" rel="noopener">Открыть →</a>
+        </div>
+      </article>
+    </div>
+  </section>
+
+  <footer class="roadmap-foot">
+    <span>Дорожная карта · 2 презентации</span>
+    <span>HTML · PDF · открыть в браузере</span>
+  </footer>
+</main>
+
+<script>
+  // скачивание: на http/https отдаём файл через blob, на file:// работает нативный download
+  function trackDownload(a) {
+    if (location.protocol === 'file:') return true;
+
+    var url = a.getAttribute('href');
+    var name = a.getAttribute('download') || url;
+    fetch(url)
+      .then(function (r) { return r.ok ? r.blob() : Promise.reject(); })
+      .then(function (blob) {
+        var link = document.createElement('a');
+        link.href = URL.createObjectURL(blob);
+        link.download = name;
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        URL.revokeObjectURL(link.href);
+      })
+      .catch(function () { window.location.href = url; });
+    return false;
+  }
+</script>
+</body>
+</html>

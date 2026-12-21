@@ -1,0 +1,836 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Как работает нейросеть-агент — просто</title>
+  <link rel="icon" href="data:,">
+  <script>
+    window.__errs = [];
+    window.addEventListener('error', e => window.__errs.push(String(e.message)));
+  </script>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    :root {
+      --black: #000;
+      --white: #fff;
+      --gray: #888;
+    }
+
+    html, body {
+      height: 100%;
+      overflow: hidden;
+      font-family: "Inter", "Segoe UI", Arial, sans-serif;
+      background: var(--white);
+      color: var(--black);
+    }
+
+    .slide {
+      --fg: var(--black);
+      --bg: var(--white);
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      padding: 6vw 8vw;
+      background: var(--bg);
+      color: var(--fg);
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transform: translateX(5vw);
+      transition:
+        opacity .55s cubic-bezier(.4, 0, .2, 1),
+        transform .55s cubic-bezier(.22, .61, .36, 1),
+        visibility 0s linear .55s;
+      will-change: opacity, transform;
+    }
+    .slide.active {
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
+      transform: translateX(0);
+      transition:
+        opacity .55s cubic-bezier(.4, 0, .2, 1) .12s,
+        transform .6s cubic-bezier(.22, .61, .36, 1) .12s,
+        visibility 0s linear 0s;
+    }
+    .slide.invert {
+      --fg: var(--white);
+      --bg: var(--black);
+    }
+    /* стартовые позиции для входа/выхода слайдов */
+    .slide.from-left { transform: translateX(-5vw); }
+    .slide.no-anim { transition: none !important; }
+
+    /* Появление контента каскадом */
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(30px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    .slide.active .anim {
+      animation: fadeUp .7s cubic-bezier(.22, .61, .36, 1) both;
+    }
+
+    h1 {
+      font-size: 6.5vw;
+      font-weight: 900;
+      text-transform: uppercase;
+      letter-spacing: -0.02em;
+      line-height: 0.95;
+    }
+    h2 {
+      font-size: 4.2vw;
+      font-weight: 900;
+      text-transform: uppercase;
+      line-height: 1;
+      margin-bottom: 4vh;
+    }
+    h2.long { font-size: 3.55vw; }
+
+    .subtitle {
+      font-size: 2vw;
+      font-weight: 400;
+      margin-top: 3vh;
+      max-width: 60ch;
+    }
+
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 1.5vw;
+      margin-top: 4vh;
+    }
+    .chip {
+      border: 2px solid var(--fg);
+      border-radius: 100px;
+      padding: 1.4vh 2vw;
+      font-size: 1.6vw;
+      white-space: nowrap;
+      transition: background .25s ease, color .25s ease, transform .25s ease;
+    }
+    .chip:hover { transform: translateY(-4px); }
+    .chip.solid {
+      background: var(--fg);
+      color: var(--bg);
+    }
+
+    .list {
+      display: flex;
+      flex-direction: column;
+      gap: 2.2vh;
+      margin-top: 4vh;
+    }
+    .row {
+      display: flex;
+      align-items: baseline;
+      gap: 2vw;
+      font-size: 1.9vw;
+    }
+    .row .what {
+      font-weight: 800;
+      min-width: 16vw;
+    }
+    .row .arrow { color: var(--gray); }
+    .row .why { font-weight: 400; }
+
+    .big-text {
+      font-size: 2.2vw;
+      line-height: 1.5;
+      max-width: 55ch;
+      margin-top: 3vh;
+    }
+
+    .accent {
+      font-size: 3.4vw;
+      font-weight: 900;
+      text-transform: uppercase;
+      line-height: 1.2;
+      margin-top: 4vh;
+    }
+
+    .footer {
+      position: absolute;
+      bottom: 4vh;
+      left: 8vw;
+      font-size: 1vw;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: var(--gray);
+    }
+
+    .nav {
+      position: fixed;
+      bottom: 3.5vh;
+      right: 4vw;
+      display: flex;
+      align-items: center;
+      gap: 1.5vw;
+      z-index: 10;
+    }
+    .nav button {
+      background: none;
+      border: 2px solid var(--black);
+      border-radius: 100px;
+      width: 3.2vw;
+      height: 3.2vw;
+      min-width: 40px;
+      min-height: 40px;
+      font-size: 1.2vw;
+      cursor: pointer;
+      color: var(--black);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background .25s ease, color .25s ease, transform .25s ease;
+    }
+    .nav button:hover { background: var(--black); color: var(--white); transform: scale(1.1); }
+    .nav button:active { transform: scale(0.95); }
+    .counter { font-size: 1.1vw; font-variant-numeric: tabular-nums; }
+
+    /* Плавный прогресс-бар сверху */
+    .progress {
+      position: fixed;
+      top: 0;
+      left: 0;
+      height: 4px;
+      background: var(--black);
+      width: 0;
+      transition: width .55s cubic-bezier(.22, .61, .36, 1);
+      z-index: 20;
+    }
+
+    /* ===== Плотные слайды со схемами ===== */
+    .slide.dense {
+      padding: 4.2vw 6.5vw;
+    }
+    .slide.dense h2 {
+      font-size: 3.55vw;
+      margin-bottom: 2.4vh;
+    }
+    .slide.dense .big-text {
+      font-size: 1.8vw;
+      line-height: 1.42;
+      max-width: 68ch;
+      margin-top: 0;
+    }
+    .slide.dense .footer { left: 6.5vw; }
+
+    /* ---- поток из узлов ---- */
+    .flow {
+      display: flex;
+      align-items: stretch;
+      width: 100%;
+      margin-top: 2.6vh;
+    }
+    .flow-node {
+      flex: 1 1 0;
+      min-width: 0;
+      border: 2px solid var(--fg);
+      padding: 1.2vh 0.55vw;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 0.55vh;
+      color: var(--fg);
+      background: transparent;
+    }
+    .flow-node .num {
+      font-size: 0.78vw;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      opacity: 0.55;
+      line-height: 1;
+    }
+    .flow-node .name {
+      font-size: 1.02vw;
+      font-weight: 800;
+      line-height: 1.12;
+      text-transform: uppercase;
+      letter-spacing: -0.01em;
+    }
+    .flow-node.brain {
+      background: var(--fg);
+      color: var(--bg);
+    }
+    .flow-node.brain .num { opacity: 0.65; }
+    .flow-arrow {
+      flex: 0 0 auto;
+      width: 2.25vw;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--fg);
+      opacity: 0.55;
+      font-size: 1.95vw;
+      font-weight: 900;
+      line-height: 1;
+    }
+
+    .flow.big { margin-top: 3vh; }
+    .flow.big .flow-node { padding: 1.6vh 0.75vw; }
+    .flow.big .flow-node .num { font-size: 0.78vw; }
+    .flow.big .flow-node .name { font-size: 1.2vw; }
+    .flow.big .flow-arrow { font-size: 2vw; width: 2.7vw; }
+
+    /* ---- сетка определений ---- */
+    .defs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      column-gap: 2.4vw;
+      row-gap: 1.25vh;
+      margin-top: 2.5vh;
+    }
+    .def {
+      display: grid;
+      grid-template-columns: 2vw 1fr;
+      gap: 0.7vw;
+      align-items: start;
+      border-top: 1px solid rgba(136, 136, 136, 0.45);
+      padding-top: 1vh;
+    }
+    .def .def-num {
+      font-size: 0.88vw;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      color: var(--gray);
+      line-height: 1.5;
+    }
+    .def b {
+      display: block;
+      font-size: 1.06vw;
+      font-weight: 800;
+      line-height: 1.2;
+      text-transform: uppercase;
+      letter-spacing: 0.01em;
+      margin-bottom: 0.35vh;
+    }
+    .def p {
+      font-size: 1.02vw;
+      line-height: 1.4;
+      opacity: 0.76;
+    }
+    .def.wide { grid-column: 1 / -1; }
+
+    /* ---- обратный путь ---- */
+    .return-line {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 2vw;
+      border-top: 2px solid var(--fg);
+      margin-top: 2.3vh;
+      padding-top: 1.1vh;
+      text-transform: uppercase;
+      font-weight: 800;
+      font-size: 0.95vw;
+      letter-spacing: 0.04em;
+      line-height: 1.3;
+    }
+    .return-line .route {
+      font-weight: 600;
+      opacity: 0.72;
+    }
+
+    /* ---- схема окружения ---- */
+    .env-scheme {
+      display: flex;
+      align-items: stretch;
+      gap: 2vw;
+      margin-top: 2.8vh;
+      width: 100%;
+    }
+    .env-box {
+      flex: 1 1 auto;
+      border: 2px solid var(--fg);
+      padding: 1.5vh 1.4vw;
+      display: flex;
+      align-items: center;
+      gap: 1.4vw;
+      min-width: 0;
+    }
+    .env-head {
+      flex: 0 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 0.4vh;
+    }
+    .env-kicker {
+      font-size: 0.7vw;
+      font-weight: 800;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      opacity: 0.55;
+      line-height: 1;
+    }
+    .env-title {
+      font-size: 2.05vw;
+      font-weight: 900;
+      line-height: 1;
+      text-transform: uppercase;
+      letter-spacing: -0.01em;
+    }
+    .env-sub {
+      font-size: 0.92vw;
+      line-height: 1.25;
+      opacity: 0.65;
+    }
+    .env-items {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.6vw;
+      justify-content: flex-end;
+      flex: 1 1 auto;
+    }
+    .env-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4vw;
+      border: 2px solid var(--fg);
+      border-radius: 100px;
+      padding: 0.7vh 0.9vw;
+      font-size: 0.95vw;
+      font-weight: 800;
+      line-height: 1;
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+    .env-item .tag-num {
+      color: var(--gray);
+      font-size: 0.72vw;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+    }
+    .env-scheme .flow-arrow {
+      width: 2.5vw;
+      font-size: 2vw;
+    }
+    .solid-box {
+      flex: 0 0 12vw;
+      background: var(--fg);
+      color: var(--bg);
+      padding: 1.5vh 1.2vw;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 0.5vh;
+    }
+    .solid-box .big {
+      font-size: 1.55vw;
+      font-weight: 900;
+      line-height: 1;
+      text-transform: uppercase;
+    }
+    .solid-box .small {
+      font-size: 0.76vw;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      opacity: 0.65;
+      line-height: 1.2;
+    }
+
+    .accent.compact {
+      font-size: 2.2vw;
+      margin-top: 2vh;
+    }
+
+    /* чуть плотнее для слайдов с тремя длинными строками */
+    .slide.tight .big-text {
+      font-size: 2vw;
+      margin-top: 2vh;
+    }
+    .slide.tight .list {
+      gap: 1.6vh;
+      margin-top: 2.8vh;
+    }
+    .slide.tight .row {
+      font-size: 1.72vw;
+      line-height: 1.26;
+    }
+    .slide.tight .accent {
+      font-size: 3vw;
+      margin-top: 2.6vh;
+    }
+
+    .slide.compact {
+      padding: 4.2vw 6.5vw;
+    }
+    .slide.compact h2 { margin-bottom: 3vh; }
+    .slide.compact .footer { left: 6.5vw; }
+    .slide.compact .list {
+      gap: 1.5vh;
+      margin-top: 3vh;
+    }
+    .slide.compact .row {
+      font-size: 1.5vw;
+      line-height: 1.28;
+      gap: 1.7vw;
+    }
+    .slide.compact .row .what {
+      min-width: 12.5vw;
+    }
+    .slide.compact .big-text {
+      font-size: 1.45vw;
+      line-height: 1.4;
+      max-width: 70ch;
+      margin-top: 2.2vh;
+    }
+
+    .final .chips { margin-top: 3.2vh; }
+    .final .big-text { max-width: 58ch; }
+    .final .accent { margin-top: 3.2vh; }
+
+    @media (prefers-reduced-motion: reduce) {
+      .slide, .slide.active, .slide.active .anim, .progress { transition: none; animation: none; }
+    }
+
+    /* компактные экраны */
+    @media (max-width: 900px) {
+      .slide, .slide.dense, .slide.compact {
+        padding: 9vh 6vw 16vh;
+        justify-content: flex-start;
+        overflow-y: auto;
+      }
+      .slide .footer { display: none; }
+      .slide.dense .footer, .slide.compact .footer { left: 6vw; }
+      h1 { font-size: 11vw; }
+      h2, .slide.dense h2, h2.long { font-size: 6.4vw; margin-bottom: 2.5vh; }
+      .subtitle { font-size: 3.7vw; }
+      .chip { font-size: 3.3vw; padding: 1.2vh 3vw; }
+      .chips { gap: 2.5vw; }
+      .big-text, .slide.dense .big-text, .slide.compact .big-text { font-size: 3.6vw; }
+      .list, .slide.compact .list { gap: 2vh; margin-top: 3vh; }
+      .row, .slide.compact .row { display: block; font-size: 3.4vw; }
+      .row .what, .slide.compact .row .what { display: block; margin-bottom: 0.6vh; }
+      .row .arrow { display: none; }
+      .accent, .accent.compact { font-size: 5vw; line-height: 1.16; }
+      .flow { flex-wrap: wrap; gap: 0.8vh; }
+      .flow-arrow { display: none; }
+      .flow-node { flex: 1 1 42%; }
+      .flow-node .name, .flow.big .flow-node .name { font-size: 3vw; }
+      .flow-node .num, .flow.big .flow-node .num { font-size: 2.2vw; }
+      .defs { grid-template-columns: 1fr; }
+      .def { grid-template-columns: 7vw 1fr; gap: 2vw; }
+      .def .def-num { font-size: 2.6vw; }
+      .def b { font-size: 3vw; }
+      .def p { font-size: 2.8vw; }
+      .return-line { display: block; font-size: 2.5vw; }
+      .return-line .route { display: block; margin-top: 0.7vh; }
+      .env-scheme { display: block; }
+      .env-box { display: block; }
+      .env-items { justify-content: flex-start; margin-top: 1.5vh; }
+      .env-title { font-size: 5vw; }
+      .env-kicker, .env-sub { font-size: 2.4vw; }
+      .env-item { font-size: 2.8vw; }
+      .env-scheme .flow-arrow { display: block; width: auto; font-size: 6vw; text-align: center; margin: 0.6vh 0; transform: rotate(90deg); }
+      .solid-box { display: block; padding: 2vh 4vw; }
+      .solid-box .big { font-size: 5vw; }
+      .solid-box .small { font-size: 2.4vw; }
+      .footer { font-size: 2.2vw; }
+      .nav { gap: 4vw; }
+      .nav button { width: 11vw; height: 11vw; font-size: 4vw; }
+      .counter { font-size: 3.4vw; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="progress" id="progress"></div>
+
+<!-- 1. Титул -->
+<section class="slide invert active">
+  <h1 class="anim">Нейросеть-<br>агент<br>просто</h1>
+  <div class="subtitle anim">Как ваш запрос проходит через слои к «мозгу» — и возвращается готовым ответом. Объяснение для всех, не только для программистов.</div>
+  <div class="chips anim">
+    <div class="chip">Запрос</div>
+    <div class="chip">Интерфейс</div>
+    <div class="chip">Терминал</div>
+    <div class="chip">Workflow</div>
+    <div class="chip solid"><span>Мозг</span></div>
+  </div>
+  <div class="footer anim">Простое объяснение · для обычных людей</div>
+</section>
+
+<!-- 2. Три части -->
+<section class="slide tight">
+  <h2 class="anim">Три части системы</h2>
+  <div class="big-text anim">
+    Мозг думает. Терминал делает. Интерфейс показывает.
+    Всё остальное — лишь передача данных между ними.
+  </div>
+  <div class="list anim">
+    <div class="row"><span class="what">Мозг</span><span class="arrow">→</span><span class="why"><b>Веса модели</b> — миллиарды чисел, настроенных при обучении. Единственное, что «думает». Всё остальное лишь подаёт ему данные и уносит ответы.</span></div>
+    <div class="row"><span class="what">Терминал</span><span class="arrow">→</span><span class="why"><b>Скрытая «кухня»</b> — работа, которую человек не видит: размышления, команды, файлы, проверки, исправления ошибок.</span></div>
+    <div class="row"><span class="what">Интерфейс</span><span class="arrow">→</span><span class="why"><b>То, что вы видите</b> — например, окно opencode. Кнопки, диалог, готовый результат. Лицо системы.</span></div>
+  </div>
+  <div class="accent anim">Три части — одна цепочка</div>
+  <div class="footer anim">Три части системы</div>
+</section>
+
+<!-- 3. Схема 1 + разбор -->
+<section class="slide dense invert">
+  <h2 class="anim">Путь запроса к мозгу</h2>
+  <div class="big-text anim">
+    Каждый слой добавляет своё — инструкции, контекст, правила — и только обогащённый пакет доходит до мозга. Слоёв больше, путаницы меньше: каждый делает ровно одну работу.
+  </div>
+
+  <div class="flow anim" aria-label="Схема 1: запрос, внешний интерфейс, терминал, workflow, правила агента, промпт окружения, системный промпт, мозг">
+    <div class="flow-node"><span class="num">01</span><span class="name">Запрос</span></div>
+    <div class="flow-arrow" aria-hidden="true">→</div>
+    <div class="flow-node"><span class="num">02</span><span class="name">Внешний интерфейс</span></div>
+    <div class="flow-arrow" aria-hidden="true">→</div>
+    <div class="flow-node"><span class="num">03</span><span class="name">Терминал</span></div>
+    <div class="flow-arrow" aria-hidden="true">→</div>
+    <div class="flow-node"><span class="num">04</span><span class="name">Workflow</span></div>
+    <div class="flow-arrow" aria-hidden="true">→</div>
+    <div class="flow-node"><span class="num">05</span><span class="name">Правила агента</span></div>
+    <div class="flow-arrow" aria-hidden="true">→</div>
+    <div class="flow-node"><span class="num">06</span><span class="name">Промпт окружения</span></div>
+    <div class="flow-arrow" aria-hidden="true">→</div>
+    <div class="flow-node"><span class="num">07</span><span class="name">Системный промпт</span></div>
+    <div class="flow-arrow" aria-hidden="true">→</div>
+    <div class="flow-node brain"><span class="num">08</span><span class="name">Мозг</span></div>
+  </div>
+
+  <div class="defs anim">
+    <div class="def"><span class="def-num">01</span><div><b>Запрос</b><p>То, что вы напечатали. Пока просто текст, без обработки.</p></div></div>
+    <div class="def"><span class="def-num">02</span><div><b>Внешний интерфейс</b><p>Видимая часть (окно opencode). Принимает запрос и передаёт его дальше в систему.</p></div></div>
+    <div class="def"><span class="def-num">03</span><div><b>Терминал</b><p>Скрытая «кухня»: команды, файлы, процессы. Превращает слова в реальные действия.</p></div></div>
+    <div class="def"><span class="def-num">04</span><div><b>Workflow</b><p>Внутренний процесс и порядок действий: что сначала, что потом. Маршрут задачи.</p></div></div>
+    <div class="def"><span class="def-num">05</span><div><b>Правила агента</b><p>Что можно, что нельзя. Фильтр между «хочу сделать» и «должен сделать».</p></div></div>
+    <div class="def"><span class="def-num">06</span><div><b>Промпт окружения</b><p>Данные о среде: операционная система, текущая папка, доступные инструменты. Контекст места работы.</p></div></div>
+    <div class="def"><span class="def-num">07</span><div><b>Системный промпт</b><p>Главная инструкция, ближайшая к мозгу. «Характер» и «профессия» агента. Меняется реже всего.</p></div></div>
+    <div class="def"><span class="def-num">08</span><div><b>Мозг</b><p>Веса модели — единственное место, где происходит мышление.</p></div></div>
+  </div>
+
+  <div class="footer anim">Схема 1 · путь запроса</div>
+</section>
+
+<!-- 4. Схема 2 + разбор -->
+<section class="slide dense">
+  <h2 class="anim">Окружение вооружает мозг</h2>
+  <div class="big-text anim">
+    Сам мозг пассивен: ни рук, ни глаз. Руки даёт окружение — оно поставляет инструменты, навыки и правила.
+  </div>
+
+  <div class="env-scheme anim" aria-label="Схема 2: окружение включает Skill, GitHub, MCP и Agent.md и даёт возможности мозгу">
+    <div class="env-box">
+      <div class="env-head">
+        <span class="env-kicker">01 · Среда обитания</span>
+        <span class="env-title">Окружение</span>
+        <span class="env-sub">и 4 источника возможностей</span>
+      </div>
+      <div class="env-items">
+        <span class="env-item"><span class="tag-num">02</span>Skill</span>
+        <span class="env-item"><span class="tag-num">03</span>GitHub</span>
+        <span class="env-item"><span class="tag-num">04</span>MCP</span>
+        <span class="env-item"><span class="tag-num">05</span>Agent.md</span>
+      </div>
+    </div>
+    <div class="flow-arrow" aria-hidden="true">→</div>
+    <div class="solid-box">
+      <span class="big">Мозг</span>
+      <span class="small">только думает</span>
+    </div>
+  </div>
+
+  <div class="defs anim">
+    <div class="def wide"><span class="def-num">01</span><div><b>Окружение</b><p>Центральный элемент — «среда обитания». Место, откуда агент берёт дополнительные возможности. Сам мозг пассивен — окружение его вооружает.</p></div></div>
+    <div class="def"><span class="def-num">02</span><div><b>Skill</b><p>Готовый «навык»: упакованная инструкция по конкретному типу задач. Подключается, когда задача попадает в специализацию.</p></div></div>
+    <div class="def"><span class="def-num">03</span><div><b>GitHub</b><p>Источник навыков. Готовая библиотека чужих наработок вместо того, чтобы писать всё с нуля.</p></div></div>
+    <div class="def"><span class="def-num">04</span><div><b>MCP</b><p>Мост наружу: протокол, связывающий агента с внешними сервисами и данными за пределами системы.</p></div></div>
+    <div class="def"><span class="def-num">05</span><div><b>Agent.md</b><p>Файл-паспорт конкретного агента: правила, описание, настройки поведения. Каждый берёт свой.</p></div></div>
+  </div>
+
+  <div class="accent compact anim">Окружение даёт мозгу руки</div>
+  <div class="footer anim">Схема 2 · окружение</div>
+</section>
+
+<!-- 5. Схема 3 + разбор -->
+<section class="slide dense invert">
+  <h2 class="anim">Минимальная модель</h2>
+  <div class="big-text anim">
+    Если объяснять совсем коротко: три промежуточных опорных звена между вами и мозгом.
+  </div>
+
+  <div class="flow big anim" aria-label="Схема 3: запрос, интерфейс, терминал, мозг, ответ">
+    <div class="flow-node"><span class="num">01</span><span class="name">Запрос</span></div>
+    <div class="flow-arrow" aria-hidden="true">→</div>
+    <div class="flow-node"><span class="num">02</span><span class="name">Интерфейс</span></div>
+    <div class="flow-arrow" aria-hidden="true">→</div>
+    <div class="flow-node"><span class="num">03</span><span class="name">Терминал</span></div>
+    <div class="flow-arrow" aria-hidden="true">→</div>
+    <div class="flow-node brain"><span class="num">04</span><span class="name">Мозг</span></div>
+    <div class="flow-arrow" aria-hidden="true">→</div>
+    <div class="flow-node"><span class="num">05</span><span class="name">Ответ</span></div>
+  </div>
+
+  <div class="defs anim">
+    <div class="def"><span class="def-num">01</span><div><b>Запрос</b><p>Минимум: человек что-то просит.</p></div></div>
+    <div class="def"><span class="def-num">02</span><div><b>Интерфейс</b><p>Видимый слой принимает запрос и передаёт дальше.</p></div></div>
+    <div class="def"><span class="def-num">03</span><div><b>Терминал</b><p>Невидимый слой, где происходит реальная работа.</p></div></div>
+    <div class="def"><span class="def-num">04</span><div><b>Мозг</b><p>Веса модели обрабатывают обогащённый запрос. Здесь рождается ответ.</p></div></div>
+    <div class="def wide"><span class="def-num">05</span><div><b>Обратный путь</b><p>То же в обратном порядке: мозг формирует ответ → терминал превращает его в действия → интерфейс показывает вам готовый результат.</p></div></div>
+  </div>
+
+  <div class="accent compact anim">Запрос и ответ видны — остальное скрыто</div>
+  <div class="footer anim">Схема 3 · минимальная модель</div>
+</section>
+
+<!-- 6. Почему цепочка -->
+<section class="slide">
+  <h2 class="anim long">Почему цепочка, а не напрямую</h2>
+  <div class="list anim">
+    <div class="row"><span class="what">Кухня</span><span class="arrow">→</span><span class="why">Терминал — это кухня ресторана: официант, вы и готовое блюдо. Процесс на кухне вы не видите, но он решает всё.</span></div>
+    <div class="row"><span class="what">Фильтры</span><span class="arrow">→</span><span class="why">Каждый слой — настройка. Мозг получает не сырой вопрос, а обогащённый пакет: правила, контекст, инструменты.</span></div>
+    <div class="row"><span class="what">Симметрия</span><span class="arrow">→</span><span class="why">Ответ идёт по той же цепочке назад — как эстафета: мозг → терминал → интерфейс → человек.</span></div>
+    <div class="row"><span class="what">Инструменты</span><span class="arrow">→</span><span class="why">Сам мозг ничего не умеет делать в вашем компьютере. Окружение даёт ему руки: навыки, плагины, мосты наружу.</span></div>
+  </div>
+  <div class="accent anim">Кухня решает всё</div>
+  <div class="footer anim">Аналогия</div>
+</section>
+
+<!-- 7. Как запомнить -->
+<section class="slide invert">
+  <h2 class="anim">Как это запомнить</h2>
+  <div class="list anim">
+    <div class="row"><span class="what">Мозг думает</span><span class="arrow">→</span><span class="why">Веса модели — единственное, что «думает». Всё остальное лишь помогает.</span></div>
+    <div class="row"><span class="what">Терминал делает</span><span class="arrow">→</span><span class="why">Скрытая работа между вашим вопросом и ответом.</span></div>
+    <div class="row"><span class="what">Интерфейс показывает</span><span class="arrow">→</span><span class="why">То лицо системы, которое видите вы.</span></div>
+    <div class="row"><span class="what">Окружение вооружает</span><span class="arrow">→</span><span class="why">Навыки, плагины, мосты наружу и правила — сила из внешнего мира.</span></div>
+    <div class="row"><span class="what">Слои наворачиваются</span><span class="arrow">→</span><span class="why">Запрос идёт сквозь цепочку к мозгу, ответ — обратно тем же путём.</span></div>
+  </div>
+  <div class="accent compact anim">Мозг думает · Терминал делает · Интерфейс показывает</div>
+  <div class="footer anim">Общая модель</div>
+</section>
+
+<!-- 8. Примеры -->
+<section class="slide compact">
+  <h2 class="anim long">5 примеров применения в работе</h2>
+  <div class="list anim">
+    <div class="row"><span class="what">Код</span><span class="arrow">→</span><span class="why"><b>Агент-разработчик</b> — opencode, Cursor, Copilot: читает проект, пишет код, правит ошибки, запускает тесты сам. Человек формулирует задачу — получает результат.</span></div>
+    <div class="row"><span class="what">Документы</span><span class="arrow">→</span><span class="why"><b>Текст и бумага</b> — черновики писем и отчётов, резюме документа в 3 пунктах, перевод со стилем. Юрист анализирует договор, HR сортирует резюме.</span></div>
+    <div class="row"><span class="what">Поддержка</span><span class="arrow">→</span><span class="why"><b>Чат-боты</b> — отвечают на 80% типовых вопросов сами: статус заказа, возврат, инструкция. Сложный случай передают человеку — с готовым резюме переписки.</span></div>
+    <div class="row"><span class="what">Данные</span><span class="arrow">→</span><span class="why"><b>Анализ и прогнозы</b> — закономерности продаж, прогноз спроса, выявление мошенничества в платежах, ловля ошибок в отчётности.</span></div>
+    <div class="row"><span class="what">Маркетинг</span><span class="arrow">→</span><span class="why"><b>Контент</b> — варианты объявлений и постов, логотипы и картинки, персональные рассылки, A/B-тесты описаний товара.</span></div>
+  </div>
+  <div class="big-text anim">
+    Везде одно и то же: <b>человек видит интерфейс</b>, скрытый терминал делает работу, мозг думает. Меняется лишь «навык» из окружения.
+  </div>
+  <div class="footer anim">Практика</div>
+</section>
+
+<!-- 9. Финал -->
+<section class="slide invert final">
+  <h2 class="anim">Запомнить главное</h2>
+  <div class="big-text anim">
+    Запрос проходит сквозь слои к мозгу. Мозг думает.
+    Ответ идёт обратно тем же путём.
+  </div>
+  <div class="accent anim">Это математика и слои — не магия</div>
+  <div class="chips anim">
+    <div class="chip solid"><span>Мозг думает</span></div>
+    <div class="chip">Терминал делает</div>
+    <div class="chip">Интерфейс показывает</div>
+  </div>
+  <div class="footer anim">Мозг → терминал → интерфейс → ответ</div>
+</section>
+
+<div class="nav">
+  <button id="prev" type="button" aria-label="Назад">←</button>
+  <span class="counter"><span id="cur">1</span> / <span id="total">9</span></span>
+  <button id="next" type="button" aria-label="Вперёд">→</button>
+</div>
+
+<script>
+  const slides = document.querySelectorAll('.slide');
+  const progress = document.getElementById('progress');
+  let i = 0;
+  let animating = false;
+  document.getElementById('total').textContent = slides.length;
+
+  function updateProgress() {
+    progress.style.width = ((i + 1) / slides.length * 100) + '%';
+  }
+
+  function playStagger(slide) {
+    slide.querySelectorAll('.anim').forEach((el, k) => {
+      el.style.animation = 'none';
+      void el.offsetHeight; // перезапуск анимации
+      el.style.animation = '';
+      el.style.animationDelay = (0.12 + k * 0.1) + 's';
+    });
+  }
+
+  function show(n, dir) {
+    if (animating) return;
+    animating = true;
+    setTimeout(() => animating = false, 750);
+
+    const old = slides[i];
+    const next = slides[(n + slides.length) % slides.length];
+    const forward = dir !== undefined ? dir > 0 : n > i;
+
+    // мгновенно ставим входящий слайд на нужную сторону
+    next.classList.add('no-anim');
+    next.classList.toggle('from-left', !forward);
+    void next.offsetHeight; // фиксируем позицию без анимации
+    next.classList.remove('no-anim');
+    next.classList.remove('from-left'); // стартовая точка уже зафиксирована reflow
+
+    // вынос текущего слайда в противоположную сторону
+    old.classList.remove('active');
+    old.classList.toggle('from-left', forward);
+
+    // входящий слайд плавно доезжает до места
+    next.classList.add('active');
+    next.scrollTop = 0;
+    i = (n + slides.length) % slides.length;
+    document.getElementById('cur').textContent = i + 1;
+
+    playStagger(next);
+    updateProgress();
+    paintChrome(next);
+  }
+
+  // контрастное состояние навигации и счётчика на тёмных слайдах
+  function paintChrome(slide) {
+    const invertNow = slide.classList.contains('invert');
+    document.querySelector('.nav').style.borderColor = invertNow ? 'var(--white)' : 'var(--black)';
+    document.querySelectorAll('.nav button').forEach(b => {
+      b.style.borderColor = invertNow ? 'var(--white)' : 'var(--black)';
+      b.style.color = invertNow ? 'var(--white)' : 'var(--black)';
+    });
+    document.querySelector('.counter').style.color = invertNow ? 'var(--white)' : 'var(--black)';
+  }
+
+  document.getElementById('next').onclick = () => show(i + 1, 1);
+  document.getElementById('prev').onclick = () => show(i - 1, -1);
+
+  document.addEventListener('keydown', e => {
+    if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'PageDown') show(i + 1, 1);
+    if (e.key === 'ArrowLeft' || e.key === 'PageUp') show(i - 1, -1);
+    if (e.key === 'Home') show(0, -1);
+    if (e.key === 'End') show(slides.length - 1, 1);
+  });
+
+  // свайпы на тач-экранах
+  let touchX = null;
+  document.addEventListener('touchstart', e => touchX = e.touches[0].clientX);
+  document.addEventListener('touchend', e => {
+    if (touchX === null) return;
+    const dx = e.changedTouches[0].clientX - touchX;
+    if (Math.abs(dx) > 50) show(i + (dx < 0 ? 1 : -1), dx < 0 ? 1 : -1);
+    touchX = null;
+  });
+
+  playStagger(slides[0]);
+  updateProgress();
+  paintChrome(slides[0]);
+</script>
+
+</body>
+</html>
