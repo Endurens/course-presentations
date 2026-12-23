@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Дорожная карта презентаций — от теории к инструменту</title>
-<meta name="description" content="Дорожная карта двух презентаций курса: как работает нейросеть-агент и OpenCode — просто для всех.">
+<title>Дорожная карта презентаций — от теории к практике</title>
+<meta name="description" content="Дорожная карта четырёх презентаций курса: как работает нейросеть-агент, OpenCode — просто для всех, скиллы в работе и волшебные кнопки — свои команды в OpenCode.">
 <link rel="icon" href="data:,">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -96,6 +96,8 @@ a{color:inherit}
 .week{animation:fadeUp .7s cubic-bezier(.22,.61,.36,1) both}
 .week--01{animation-delay:.28s}
 .week--02{animation-delay:.4s}
+.week--03{animation-delay:.52s}
+.week--04{animation-delay:.64s}
 @media (prefers-reduced-motion:reduce){
   .roadmap-head > *,.week{animation:none!important; opacity:1!important; transform:none!important}
   html{scroll-behavior:auto}
@@ -131,6 +133,9 @@ a{color:inherit}
 }
 @media (max-width:560px){
   .roadmap{padding-bottom:calc(28px + env(safe-area-inset-bottom, 0px))}
+  .route{display:grid; grid-template-columns:1fr 1fr; gap:6px; max-width:420px}
+  .route-arrow{display:none}
+  .route-step{justify-content:flex-start}
   .card{padding:17px 15px 15px; gap:10px}
   .card-desc{font-size:15px; line-height:1.5}
   .card-num{font-size:11px}
@@ -174,13 +179,17 @@ a{color:inherit}
 
 <main class="roadmap">
   <header class="roadmap-head">
-    <p class="eyebrow">Презентации к курсу · 2 материала</p>
-    <h1>От теории<br><em>к инструменту</em></h1>
-    <p class="roadmap-lead">Сначала — как устроен ИИ-агент. Потом — как работает OpenCode: от&nbsp;модели и&nbsp;режимов до&nbsp;расширений и&nbsp;первых задач.</p>
-    <div class="route" aria-label="Маршрут: теория, затем инструмент">
+    <p class="eyebrow">Презентации к курсу · 4 материала</p>
+    <h1>От теории<br><em>к практике</em></h1>
+    <p class="roadmap-lead">Сначала — как устроен ИИ-агент и&nbsp;OpenCode. Потом — скиллы и&nbsp;свои команды, которые превращают помощника в&nbsp;команду.</p>
+    <div class="route" aria-label="Маршрут: теория, инструмент, скиллы, команды">
       <span class="route-step"><b>01</b> Теория</span>
       <span class="route-arrow" aria-hidden="true">→</span>
       <span class="route-step"><b>02</b> Инструмент</span>
+      <span class="route-arrow" aria-hidden="true">→</span>
+      <span class="route-step"><b>03</b> Скиллы</span>
+      <span class="route-arrow" aria-hidden="true">→</span>
+      <span class="route-step"><b>04</b> Команды</span>
     </div>
   </header>
 
@@ -248,8 +257,72 @@ a{color:inherit}
     </div>
   </section>
 
+  <section class="week week--03" id="stage-03" aria-labelledby="stage-03-title">
+    <header class="week-head">
+      <div class="week-num" aria-hidden="true">03</div>
+      <div class="week-headmain">
+        <div class="week-meta">
+          <span class="week-label">7 слайдов</span>
+          <span class="week-date">11.11.2026 <span class="week-note">— скиллы</span></span>
+        </div>
+        <h2 class="week-title" id="stage-03-title">Суперсилы: скиллы</h2>
+      </div>
+    </header>
+
+    <div class="cards cards--one">
+      <article class="card">
+        <div class="card-top">
+          <span class="card-num">Презентация 03</span>
+          <span class="card-tag card-tag--tools">Инструмент</span>
+        </div>
+        <div class="card-watermark" aria-hidden="true">03</div>
+        <h3 class="card-title">Скиллы в&nbsp;работе</h3>
+        <p class="card-desc">Скилл — готовая инструкция, которую ИИ-помощник подключает под&nbsp;задачу. Три примера: Grill me, UI-UX Pro Max и&nbsp;Senior Designer — что каждый умеет и&nbsp;зачем нужен.</p>
+        <div class="card-result"><span>Результат</span>Понимаю, что такое скилл и&nbsp;какие задачи он&nbsp;закрывает</div>
+        <div class="card-tags"><span>grill me</span><span>ui-ux pro max</span><span>senior designer</span></div>
+        <div class="card-actions">
+          <a class="btn btn--solid" href="skills-presentation.html" download="Скиллы в работе.html" onclick="return trackDownload(this)">↓ Скачать HTML</a>
+          <a class="btn" href="skills-presentation.pdf" download="Скиллы в работе.pdf" onclick="return trackDownload(this)">↓ Скачать PDF</a>
+          <a class="btn btn--open" href="skills-presentation.html" target="_blank" rel="noopener" aria-label="Открыть презентацию «Скиллы в работе» в новой вкладке">Открыть →</a>
+        </div>
+      </article>
+    </div>
+  </section>
+
+  <section class="week week--04" id="stage-04" aria-labelledby="stage-04-title">
+    <header class="week-head">
+      <div class="week-num" aria-hidden="true">04</div>
+      <div class="week-headmain">
+        <div class="week-meta">
+          <span class="week-label">9 слайдов</span>
+          <span class="week-date">23.12.2026 <span class="week-note">— команды</span></span>
+        </div>
+        <h2 class="week-title" id="stage-04-title">Практика: волшебные кнопки</h2>
+      </div>
+    </header>
+
+    <div class="cards cards--one">
+      <article class="card">
+        <div class="card-top">
+          <span class="card-num">Презентация 04</span>
+          <span class="card-tag card-tag--tools">Инструмент</span>
+        </div>
+        <div class="card-watermark" aria-hidden="true">04</div>
+        <h3 class="card-title">Волшебные кнопки: свои команды</h3>
+        <p class="card-desc">Как сохранить удачное задание под&nbsp;коротким именем и&nbsp;запускать его одним словом в&nbsp;OpenCode. Без&nbsp;программирования: папка, файл и&nbsp;текст.</p>
+        <div class="card-result"><span>Результат</span>Понимаю, как создать свою команду и&nbsp;когда её&nbsp;нажимать</div>
+        <div class="card-tags"><span>одно слово</span><span>свой сценарий</span><span>повтор</span></div>
+        <div class="card-actions">
+          <a class="btn btn--solid" href="commands-presentation.html" download="Волшебные кнопки — свои команды в OpenCode.html" onclick="return trackDownload(this)">↓ Скачать HTML</a>
+          <a class="btn" href="commands-presentation.pdf" download="Волшебные кнопки — свои команды в OpenCode.pdf" onclick="return trackDownload(this)">↓ Скачать PDF</a>
+          <a class="btn btn--open" href="commands-presentation.html" target="_blank" rel="noopener" aria-label="Открыть презентацию «Волшебные кнопки: свои команды» в новой вкладке">Открыть →</a>
+        </div>
+      </article>
+    </div>
+  </section>
+
   <footer class="roadmap-foot">
-    <span>Дорожная карта · 2 презентации</span>
+    <span>Дорожная карта · 4 презентации</span>
     <span>HTML · PDF · открыть в браузере</span>
   </footer>
 </main>
